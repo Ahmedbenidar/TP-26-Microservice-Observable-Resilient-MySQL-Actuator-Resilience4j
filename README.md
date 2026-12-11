@@ -2,14 +2,6 @@
 
 
 
-### 2.3 Profils Spring
-
-| Profil | Base de données | URL de pricing |
-|---|---|---|
-| `dev` | H2 en mémoire | `http://localhost:8082` |
-| `docker` | MySQL | `http://pricing-service:8082` |
-
-Dans `application-docker.yml`, `mysql` et `pricing-service` sont les **noms de service Docker Compose** — c'est le DNS interne de Compose qui résout ces noms. Écrire `localhost` à la place pointerait vers le conteneur lui-même et provoquerait un `Connection refused`.
 
 ### 2.4 Resilience4j (configuration)
 
