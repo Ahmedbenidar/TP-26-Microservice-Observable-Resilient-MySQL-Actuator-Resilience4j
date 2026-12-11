@@ -1,0 +1,19 @@
+server:
+  port: 8082
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: "health,info"
+  endpoint:
+    health:
+      show-details: "always"
+  health:
+    probes:
+      enabled: true
+
+info:
+  app:
+    name: pricing-service
+    description: Service de tarification (TP 26)
