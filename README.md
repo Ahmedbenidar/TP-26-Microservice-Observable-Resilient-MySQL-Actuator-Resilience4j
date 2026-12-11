@@ -1,49 +1,6 @@
 # TP 26 — Microservice observable & résilient
 
-**MySQL + Actuator + Profiles + Wait Strategy + Resilience4j + Multi-instances**
 
-Ce TP déploie deux microservices Spring Boot dans Docker Compose : `pricing-service` (le service de tarification) et `book-service` (la gestion de livres), ce dernier tournant en **3 instances** partageant une même base MySQL. L'objectif est de rendre le système **observable** (Actuator, healthchecks) et **résilient** (retry, circuit breaker, fallback) face à la panne du service de tarification.
-
----
-
-## 1. Architecture
-
-| Composant | Port hôte | Port interne | Rôle |
-|---|---|---|---|
-| `pricing-service` | 8082 | 8082 | Renvoie un prix, simule des pannes |
-| `book-service-1` | 8081 | 8081 | Gestion des livres (instance 1) |
-| `book-service-2` | 8083 | 8081 | Gestion des livres (instance 2) |
-| `book-service-3` | 8084 | 8081 | Gestion des livres (instance 3) |
-| `book-mysql` | 3306 | 3306 | Base `bookdb` + volume `mysql_data` |
-
-Les trois instances de `book-service` sont **le même code, la même image** : seule la redirection de port Docker change. À l'intérieur du conteneur, chaque instance écoute toujours sur `8081`.
-
-![Arborescence du projet](docs/01-arborescence.png)
-
-*Interprétation : deux projets Maven indépendants (`bookService/` et `pricingService/`) plus un `docker-compose.yml` à la racine. Chaque projet produit son propre jar et démarre dans sa propre JVM.*
-
----
-
-## 2. Ce qui a été implémenté
-
-### 2.1 `pricing-service`
-
-- Spring Web + Actuator, port **8082**.
-- `application.yml` expose `health` et `info`, avec `probes.enabled: true` (donc `/actuator/health/liveness` et `/actuator/health/readiness`).
-- `PricingController` sur `/api/prices/{bookId}` :
-  - `?fail=true` → panne forcée (`IllegalStateException`) ;
-  - sinon 30 % de chances de panne aléatoire, pour simuler un service instable ;
-  - sinon prix stable : `50.0 + (bookId % 10) * 5.0`.
-
-### 2.2 `book-service`
-
-- Spring Web + Data JPA + MySQL Driver + H2 + Actuator + **Resilience4j 2.2.0**.
-- Entité `Book` (`title`, `author`, `stock`) avec la règle métier `stock > 0` **centralisée dans l'entité** (`decrementStock()`).
-- `BookRepository` avec un **verrou base de données** `PESSIMISTIC_WRITE` sur `findByIdForUpdate`.
-- `HttpConfig` : `RestTemplate` avec timeouts (connexion 1 s, lecture 2 s).
-- `PricingClient` : `@Retry(name="pricing")` + `@CircuitBreaker(name="pricing", fallbackMethod="fallbackPrice")`, fallback renvoyant `0.0`.
-- `BookService.borrow()` : `@Transactional`, verrou DB, décrément du stock, puis appel au prix.
-- `ApiErrors` (`@RestControllerAdvice`) : `IllegalArgumentException` → **400**, `IllegalStateException` → **409**.
 
 ### 2.3 Profils Spring
 
