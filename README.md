@@ -137,44 +137,6 @@ On crée un livre `Fondation` avec un stock de 2, puis on **arrête** `pricing-s
 
 ---
 
-## 8. Synthèse
-
-| Mécanisme | Ce qu'il apporte | Où on le voit |
-|---|---|---|
-| **Actuator** | Expose santé / readiness / liveness pour l'infrastructure | Capture 4.1 |
-| **Healthcheck Docker** | Permet à Docker de savoir si un service est réellement prêt | Captures 3 et 5 |
-| **Profiles Spring** | Même code, configuration différente (H2 en dev, MySQL en Docker) | `application-dev.yml` / `application-docker.yml` |
-| **Volume MySQL** | Les données survivent aux redémarrages | Capture 7.4 |
-| **Wait strategy** | Aucun démarrage « trop tôt », plus de crash au boot | Capture 5 |
-| **Resilience4j (retry + CB + fallback)** | Une panne externe ne casse pas le service | Capture 7.3 |
-| **Verrou DB** | Cohérence du stock malgré plusieurs JVM | Capture 7.2 |
-
----
-
-## 9. Reproduire le TP
-
-```bash
-docker compose up -d --build
-```
-
-Puis vérifier :
-
-```bash
-curl -s http://localhost:8082/actuator/health
-curl -s http://localhost:8081/actuator/health
-curl -s http://localhost:8083/api/debug/instance
-curl -s http://localhost:8084/api/debug/instance
-```
-
-Arrêter sans perdre les données :
-
-```bash
-docker compose down          # le volume mysql_data est conservé
-docker compose down -v       # supprime aussi les données
-```
-
----
-
 ## 10. Points à retenir
 
 - **Profiles** : `dev` = H2, `docker` = MySQL conteneurisé.
